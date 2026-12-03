@@ -6,7 +6,8 @@ Buddy is a self-hosted, mobile-first personal AI chat assistant (installable as 
 - **Streaming Chat & Controls**: Real-time SSE replies, Stop button, typing dots, auto-generated chat titles, rolling conversation summarization, regenerate, and edit-last-message.
 - **Rich UI & Accessibility**: Responsive desktop sidebar & mobile drawer (`360px`+), Markdown, GFM tables, syntax-highlighted code blocks with Copy buttons, KaTeX math rendering, light/dark/auto theme, and Urdu/Arabic RTL support.
 - **Smart Tools & Uploads**: Model-triggered web search (`ddgs` with instant fallbacks, or optional Tavily) with clickable sources, photo uploads (vision), document Q&A (`PDF`, `TXT`, `MD`, `CSV`, `DOCX`), voice input & spoken replies, long-term SQLite memory manager, and Markdown / PDF export.
-- **Security**: Password login (`APP_PASSWORD`), HMAC-SHA256 `HttpOnly` session cookies, login rate limiting, input/upload validation, and redacted logging.
+- **Multi-User Auth & Privacy Isolation**: Sign in with **Google**, **Email + Password**, **Owner password** (`APP_PASSWORD`), or 1-click **Continue as Guest** — every `user_id` gets completely isolated chats, uploaded images, memories, and settings.
+- **Dual Database Backend**: Uses local SQLite automatically on Windows, or PostgreSQL (`DATABASE_URL` — e.g. Neon / Supabase free tier) for **\$0 permanent 24/7 cloud hosting** with uploaded images stored inside the database.
 - **Provider Flexibility**: Configured via `.env` (`PROVIDER_BASE_URL`, `MODEL_NAME`, `GEMINI_API_KEY`) to switch between Gemini, Groq, OpenRouter, or Claude without editing code.
 
 ---
@@ -71,37 +72,44 @@ Buddy is a self-hosted, mobile-first personal AI chat assistant (installable as 
 
 ---
 
-## 3. Deploy to Render (with Persistent Disk for SQLite)
+## 3. Deploy Online for Free 24/7 (Render Free + Neon Free Postgres)
 
-Deploying to a public HTTPS URL gives you access from anywhere and enables full PWA installation on Android and iPhone.
+Render's **Free** Web Service wipes local files when restarting, so pairing it with a **free Neon (or Supabase) PostgreSQL database** via `DATABASE_URL` saves every user's account, chat history, memories, and uploaded images permanently for **\$0** (no paid disk needed!).
 
-1. **Push your code to GitHub / GitLab** (verify `.gitignore` is active so `.env`, `buddy.db`, and `data/` are **not** committed).
-2. **Create a Web Service on Render**:
+1. **Create a Free PostgreSQL Database (Neon)**:
+   - Sign up free at https://neon.tech and create a project.
+   - Copy the Postgres connection string (`postgresql://...sslmode=require`) — this is your `DATABASE_URL`.
+2. **Push your code to GitHub / GitLab** (verify `.gitignore` is active so `.env`, `buddy.db`, and `data/` are **not** committed).
+3. **Create a Free Web Service on Render**:
    - In the Render Dashboard, click **New + → Web Service** and connect your repository.
    - **Runtime**: Choose **Docker** (uses the included `Dockerfile`) — *or* choose **Python 3** with Build Command `pip install -r requirements.txt` and Start Command `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-   - **Instance Type**: Starter (note: Render Persistent Disks require a paid instance plan; for a free tier test without persistence across restarts, omit the disk step, though chats/memories will reset on redeploy).
-3. **Attach a Persistent Disk** (for SQLite & image uploads):
-   - Go to **Disks → Add Disk**.
-   - **Name**: `buddy-data`
-   - **Mount Path**: `/data`
-   - **Size**: `1 GB` (or larger as needed).
+   - **Instance Type**: Choose **Free** (`\$0/month`). *(Or if you prefer local SQLite on a paid Starter plan, attach a Persistent Disk at `/data` and omit `DATABASE_URL`.)*
 4. **Set Environment Variables** in Render (**Environment** tab):
    | Variable | Value |
    | --- | --- |
    | `GEMINI_API_KEY` | Your Gemini (or provider) API key |
    | `PROVIDER_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai/` |
-   | `MODEL_NAME` | `gemini-3.5-flash-lite` (or your preferred model) |
-   | `APP_PASSWORD` | A strong password for signing in |
+   | `MODEL_NAME` | `gemini-3.5-flash-lite` |
+   | `APP_PASSWORD` | Your private **owner** password |
    | `SECRET_KEY` | A long random secret (e.g., 32+ random characters) |
+   | `DATABASE_URL` | Your Neon/Supabase Postgres connection string |
    | `COOKIE_SECURE` | `true` |
-   | `DATABASE_PATH` | `/data/buddy.db` |
-   | `UPLOADS_DIR` | `/data/uploads` |
+   | `ALLOW_GUESTS` | `true` (`false` to require account registration) |
+   | `INVITE_CODE` | *(Optional)* Require a code to create email/username accounts |
+   | `GOOGLE_CLIENT_ID` | *(Optional)* Google OAuth 2.0 Web Client ID for **Continue with Google** |
+   | `GOOGLE_CLIENT_SECRET` | *(Optional)* Google OAuth 2.0 Web Client Secret |
    | `TAVILY_API_KEY` | *(Optional)* Tavily key if you prefer Tavily over DuckDuckGo |
-5. **Deploy & Verify**:
+5. ***(Optional, Free)* Enable "Continue with Google"**:
+   - Open Google Cloud Console → **APIs & Services → Credentials → Create Credentials → OAuth client ID** (**Web application**).
+   - Add **Authorized redirect URIs**:
+     - `https://<your-app>.onrender.com/api/auth/google/callback`
+     - `http://127.0.0.1:8000/api/auth/google/callback` *(for local testing)*
+   - Paste `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` into your Render Environment variables (or `.env` locally). Buddy shows the Google button automatically once both are set.
+6. **Deploy & Verify**:
    - Render builds the container and runs health checks against `/api/health`.
-   - Once live, open `https://<your-app>.onrender.com` and log in with `APP_PASSWORD`.
+   - Open `https://<your-app>.onrender.com`: anyone can sign in with **Google**, **Email**, or **Continue as Guest** with private chat history, while you sign in as **owner** using `APP_PASSWORD`.
 
-*(Deploying on **Railway** follows the same steps: deploy from GitHub using the `Dockerfile`, add a Volume mounted at `/data`, and configure the exact same environment variables above.)*
+*(Deploying on **Railway** follows the same steps: deploy from GitHub using the `Dockerfile` and set the same environment variables.)*
 
 ---
 
