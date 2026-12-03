@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
+import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -14,7 +18,6 @@ from fastapi.staticfiles import StaticFiles
 from app import db
 from app.config import settings as app_settings
 from app.routes import auth, chat_stream, chats, memories, settings, uploads
-
 
 class SensitiveDataFilter(logging.Filter):
     """Redact configured secrets and auth tokens from log records."""
@@ -39,7 +42,6 @@ class SensitiveDataFilter(logging.Filter):
         record.args = ()
         return True
 
-
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
@@ -55,13 +57,11 @@ logging.getLogger("openai").setLevel(logging.WARNING)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Initialize SQLite schema and default settings on startup."""
     db.init_db()
     yield
-
 
 app = FastAPI(title="Buddy AI Assistant", lifespan=lifespan)
 
@@ -74,12 +74,10 @@ app.include_router(memories.router)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
-
 @app.get("/api/health")
 def health_check() -> dict[str, str]:
     """Unauthenticated health endpoint for uptime checks."""
     return {"status": "ok"}
-
 
 @app.get("/manifest.json")
 def serve_manifest() -> FileResponse:
@@ -88,7 +86,6 @@ def serve_manifest() -> FileResponse:
         STATIC_DIR / "manifest.json",
         media_type="application/manifest+json",
     )
-
 
 @app.get("/sw.js")
 def serve_service_worker() -> FileResponse:
@@ -102,12 +99,10 @@ def serve_service_worker() -> FileResponse:
         },
     )
 
-
 @app.get("/favicon.ico")
 def serve_favicon() -> FileResponse:
     """Serve the app favicon."""
     return FileResponse(STATIC_DIR / "icons" / "icon-32.png", media_type="image/png")
-
 
 @app.get("/")
 def serve_index() -> FileResponse:
