@@ -11,7 +11,6 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Load .env if present; fall back to `env` if the user created it without a leading dot.
 _dotenv_path = BASE_DIR / ".env"
 _alt_env_path = BASE_DIR / "env"
 if _dotenv_path.exists():
@@ -28,15 +27,14 @@ DEFAULT_SYSTEM_PROMPT = (
     "Ask a clarifying question when a request is ambiguous."
 )
 
-DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-DEFAULT_MODEL_NAME = "gemini-4-hydrogen"
+DEFAULT_BASE_URL = "https://api.groq.com/openai/v1/"
+DEFAULT_MODEL_NAME = "llama-3.3-70b-versatile"
 
-# Input & safety limits
 MAX_MESSAGE_CHARS = 32_000
 MAX_SYSTEM_PROMPT_CHARS = 8_000
 MAX_TITLE_CHARS = 120
 MAX_SEARCH_QUERY_CHARS = 200
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB per upload
+MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_EXTRACTED_FILE_CHARS = 24_000
 MAX_MEMORY_CHARS = 500
 MAX_MEMORIES_IN_PROMPT = 40
@@ -45,11 +43,8 @@ HISTORY_CHAR_THRESHOLD = 18_000
 
 logger = logging.getLogger("buddy.config")
 
-
 @dataclass(frozen=True)
 class Settings:
-    """Immutable runtime settings sourced from environment variables."""
-
     api_key: str
     provider_base_url: str
     model_name: str
@@ -59,19 +54,16 @@ class Settings:
     uploads_dir: Path
     cookie_secure: bool
     tavily_api_key: str = ""
-    session_ttl_seconds: int = 60 * 60 * 24 * 14  # 14 days
-
+    session_ttl_seconds: int = 60 * 60 * 24 * 14
 
 def _parse_bool(value: str | None, default: bool = False) -> bool:
     if value is None:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
-
 def load_settings() -> Settings:
-    """Build Settings from environment without ever logging secret values."""
     api_key = (
-        os.getenv("GEMINI_API_KEY")
+        os.getenv("GROQ_API_KEY")
         or os.getenv("OPENAI_API_KEY")
         or os.getenv("API_KEY")
         or ""
@@ -99,7 +91,7 @@ def load_settings() -> Settings:
     missing = [
         name
         for name, val in [
-            ("GEMINI_API_KEY", api_key),
+            ("GROQ_API_KEY", api_key),
             ("APP_PASSWORD", app_password),
             ("SECRET_KEY", secret_key),
         ]
@@ -119,6 +111,5 @@ def load_settings() -> Settings:
         cookie_secure=cookie_secure,
         tavily_api_key=tavily_api_key,
     )
-
 
 settings = load_settings()
