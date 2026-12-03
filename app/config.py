@@ -18,6 +18,22 @@ if _dotenv_path.exists():
 elif _alt_env_path.exists():
     load_dotenv(_alt_env_path, override=False)
 
+# --- Streamlit Secrets ko bhi parho ---
+try:
+    import streamlit as st
+    _SECRETS = dict(st.secrets) if hasattr(st, "secrets") else {}
+except Exception:
+    _SECRETS = {}
+
+def _get_env(name: str, default: str = "") -> str:
+    # 1. pehle system env, 2. phir Streamlit Secrets
+    val = os.getenv(name)
+    if val:
+        return val.strip()
+    if name in _SECRETS:
+        return str(_SECRETS.get(name, "")).strip()
+    return default
+
 DEFAULT_SYSTEM_PROMPT = (
     "You are Buddy, a knowledgeable, honest and friendly assistant. "
     "Answer any topic: coding, study, writing, math, business, health, daily life. "
@@ -63,30 +79,30 @@ def _parse_bool(value: str | None, default: bool = False) -> bool:
 
 def load_settings() -> Settings:
     api_key = (
-        os.getenv("GROQ_API_KEY")
-        or os.getenv("OPENAI_API_KEY")
-        or os.getenv("API_KEY")
+        _get_env("GROQ_API_KEY")
+        or _get_env("OPENAI_API_KEY")
+        or _get_env("API_KEY")
         or ""
     ).strip()
     provider_base_url = (
-        os.getenv("PROVIDER_BASE_URL") or DEFAULT_BASE_URL
+        _get_env("PROVIDER_BASE_URL") or DEFAULT_BASE_URL
     ).strip()
-    model_name = (os.getenv("MODEL_NAME") or DEFAULT_MODEL_NAME).strip()
-    app_password = (os.getenv("APP_PASSWORD") or "").strip()
-    secret_key = (os.getenv("SECRET_KEY") or "").strip()
+    model_name = (_get_env("MODEL_NAME") or DEFAULT_MODEL_NAME).strip()
+    app_password = _get_env("APP_PASSWORD").strip()
+    secret_key = _get_env("SECRET_KEY").strip()
 
-    db_raw = os.getenv("DATABASE_PATH", str(BASE_DIR / "buddy.db")).strip()
+    db_raw = _get_env("DATABASE_PATH", str(BASE_DIR / "buddy.db")).strip()
     database_path = Path(db_raw)
     if not database_path.is_absolute():
         database_path = (BASE_DIR / database_path).resolve()
 
-    uploads_raw = os.getenv("UPLOADS_DIR", str(BASE_DIR / "data" / "uploads")).strip()
+    uploads_raw = _get_env("UPLOADS_DIR", str(BASE_DIR / "data" / "uploads")).strip()
     uploads_dir = Path(uploads_raw)
     if not uploads_dir.is_absolute():
         uploads_dir = (BASE_DIR / uploads_dir).resolve()
 
-    cookie_secure = _parse_bool(os.getenv("COOKIE_SECURE"), default=False)
-    tavily_api_key = (os.getenv("TAVILY_API_KEY") or "").strip()
+    cookie_secure = _parse_bool(_get_env("COOKIE_SECURE"), default=False)
+    tavily_api_key = _get_env("TAVILY_API_KEY").strip()
 
     missing = [
         name
